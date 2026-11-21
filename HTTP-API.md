@@ -2,18 +2,29 @@
 
 The development server is `http://localhost:5259`. Register and login are public. Every other route requires `Authorization: Bearer <accessToken>`. Login issues an HMAC-SHA256 JWT. The token lifetime is 60 minutes. The subject is the user id. Account and ledger operations are limited to that user.
 
-Domain errors use `{ "error": "<message>" }`. A missing or rejected bearer token is a `401` from the authentication middleware, before a controller runs.
+Every JSON body uses the same envelope. `status` is the HTTP status. `operation_id` is the W3C trace id of the request span. `data` is omitted when there is nothing further to return.
+
+```json
+{
+  "message": "Account created.",
+  "status": 201,
+  "operation_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "data": {}
+}
+```
+
+A field error keeps a general sentence in `message` (`Some information needs to be corrected.`) and puts the field sentences in `data`, for example `{ "username": "Username must be 3 to 32 characters and use letters, digits, dots, underscores, or hyphens." }`. A general error omits `data`. A missing or rejected bearer token is `401` with `Sign in to continue.` An unexpected failure is `500` with `Something went wrong.`
 
 | Method | Route | |
 |---|---|---|
-| `POST` | `/api/auth/register` | Create a user. `201` with the user and a `Location` header. |
-| `POST` | `/api/auth/login` | Issue an access token. `200` with `accessToken` and `expiresAt`. |
-| `GET` | `/api/banks` | List the bank catalog, ordered by short name. |
-| `GET` | `/api/accounts` | List the caller's accounts, ordered by name. |
-| `POST` | `/api/accounts` | Open an account at a known bank. `201`. |
-| `DELETE` | `/api/accounts/{id}` | Delete an account the caller owns. `204`. Another user's account is `404`. |
-| `POST` | `/api/ledger` | Record a movement. `201`. |
-| `GET` | `/api/ledger` | Search the caller's entries. `200` with `entries` and `nextCursor`. |
+| `POST` | `/api/auth/register` | Create a user. `201`, message `Account created.`, the user in `data`. |
+| `POST` | `/api/auth/login` | `200`, message `Signed in.`, the token in `data`. |
+| `GET` | `/api/banks` | `200`, message `Banks loaded.`, the catalog in `data`. |
+| `GET` | `/api/accounts` | `200`, message `Accounts loaded.`, the caller's accounts in `data`. |
+| `POST` | `/api/accounts` | `201`, message `Account created.`, the account in `data`. |
+| `DELETE` | `/api/accounts/{id}` | `200`, message `Account deleted.`, no `data`. Another user's account is `404`. |
+| `POST` | `/api/ledger` | `201`, message `Movement recorded.`, the entry in `data`. |
+| `GET` | `/api/ledger` | `200`, message `Movements loaded.`, the page in `data`. |
 
 ## Register and login
 
